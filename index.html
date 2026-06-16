@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vive sin fap</title>
+    <!-- Icono de la pestaña -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦆</text></svg>">
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-color: #ffffff;
+            --text-color: #2c3e50;
+            --accent-color: #f39c12;
+            --accent-light: #fdebd0;
+            --border-color: #e2e8f0;
+            --duck-color: #f1c40f;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 15px;
+            position: relative; /* Necesario para el fondo animado */
+        }
+
+        /* --- NUEVOS ESTILOS PARA EL FONDO ANIMADO --- */
+        .ducks-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1; /* Lo mantiene detrás de la tarjeta principal */
+            overflow: hidden;
+            pointer-events: none; /* Evita que los patos interfieran si intentas dar clic */
+        }
+
+        .duck-anim {
+            position: absolute;
+            bottom: -100px;
+            opacity: 0.12; /* Semitransparente para que no moleste la lectura */
+            animation: floatUp linear infinite;
+        }
+
+        /* Animación de flotar hacia arriba moviéndose ligeramente a los lados */
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) rotate(-10deg) translateX(0);
+            }
+            50% {
+                transform: translateY(-50vh) rotate(10deg) translateX(30px);
+            }
+            100% {
+                transform: translateY(-110vh) rotate(-10deg) translateX(-30px);
+            }
+        }
+
+        /* --- ESTILOS DE LA APP PRINCIPAL --- */
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(255, 255, 255, 0.95); /* Ligeramente transparente para que luzca moderno con el fondo */
+            backdrop-filter: blur(5px);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-height: 90vh; 
+        }
+
+        .header {
+            text-align: center;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 1.4rem;
+            color: var(--text-color);
+            margin-bottom: 5px;
+        }
+
+        .stats-panel {
+            background: var(--accent-light);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid rgba(243, 156, 18, 0.2);
+        }
+
+        .stats-panel .counter {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            display: block;
+        }
+
+        .stats-panel .label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            font-weight: 500;
+        }
+
+        .calendar-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .btn-nav {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            color: var(--accent-color);
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background 0.2s;
+        }
+
+        .btn-nav:hover {
+            background: var(--accent-light);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            text-align: center;
+        }
+
+        .weekday {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #95a5a6;
+            padding-bottom: 5px;
+        }
+
+        .day-cell {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 10px;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            position: relative;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .day-cell:active {
+            transform: scale(0.95);
+        }
+
+        .day-cell.empty {
+            background: transparent;
+            border: none;
+            cursor: default;
+        }
+
+        .day-cell.today {
+            border: 2px solid var(--accent-color);
+        }
+
+        .day-cell.marked {
+            background: #fef9e7;
+            border-color: #f7dc6f;
+        }
+
+        .duck-icon {
+            font-size: 1.2rem;
+            position: absolute;
+            bottom: 2px;
+            line-height: 1;
+        }
+
+        .day-number {
+            position: absolute;
+            top: 4px;
+            font-size: 0.8rem;
+        }
+
+        .day-cell.marked .day-number {
+            top: 2px;
+            font-size: 0.7rem;
+            color: #7f8c8d;
+        }
+
+        .footer-info {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #bdc3c7;
+            margin-top: 10px;
+        }
+
+        /* ESTILOS DEL FOOTER */
+        .app-footer {
+            margin-top: auto; 
+            text-align: center;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+        
+        .app-footer .highlight {
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- --- FONDO ANIMADO --- -->
+    <div class="ducks-bg">
+        <div class="duck-anim" style="left: 10%; animation-duration: 14s; animation-delay: 0s; font-size: 3rem;">🦆</div>
+        <div class="duck-anim" style="left: 25%; animation-duration: 22s; animation-delay: 5s; font-size: 2rem;">🦆</div>
+        <div class="duck-anim" style="left: 45%; animation-duration: 18s; animation-delay: 2s; font-size: 4rem;">🦆</div>
+        <div class="duck-anim" style="left: 65%; animation-duration: 25s; animation-delay: 8s; font-size: 2.5rem;">🦆</div>
+        <div class="duck-anim" style="left: 80%; animation-duration: 16s; animation-delay: 1s; font-size: 3.5rem;">🦆</div>
+        <div class="duck-anim" style="left: 90%; animation-duration: 20s; animation-delay: 6s; font-size: 2rem;">🦆</div>
+    </div>
+
+    <!-- --- APLICACIÓN PRINCIPAL --- -->
+    <div class="app-container">
+        <div class="header">
+            <h1>🦆 Mi Registro</h1>
+        </div>
+
+        <div class="stats-panel">
+            <span class="counter" id="totalDays">0 días</span>
+            <span class="label">Total de días cumplidos</span>
+        </div>
+
+        <div class="calendar-controls">
+            <button class="btn-nav" id="prevMonth">&lt;</button>
+            <span id="monthYearTitle">Junio 2026</span>
+            <button class="btn-nav" id="nextMonth">&gt;</button>
+        </div>
+
+        <div class="calendar-grid" id="calendarGrid">
+            <!-- Headers and Days will be generated by JS -->
+        </div>
+
+        <div class="footer-info">
+            Toca un día para marcarlo o desmarcarlo con un patito.
+        </div>
+
+        <!-- FOOTER -->
+        <footer class="app-footer">
+            <p>Hecho por Rosette 2026<span class="highlight">🦆</span></p>
+        </footer>
+    </div>
+
+    <script>
+        // State management
+        let currentDate = new Date();
+        let currentMonth = currentDate.getMonth();
+        let currentYear = currentDate.getFullYear();
+        
+        // Load marked dates from localStorage (format: "YYYY-MM-DD")
+        let markedDates = JSON.parse(localStorage.getItem('duck_tracker_dates')) || [];
+
+        const monthsList = [
+            "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+            "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+        ];
+        
+        const weekdaysList = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
+
+        const monthYearTitle = document.getElementById('monthYearTitle');
+        const calendarGrid = document.getElementById('calendarGrid');
+        const totalDaysElement = document.getElementById('totalDays');
+
+        function updateStats() {
+            const count = markedDates.length;
+            totalDaysElement.textContent = `${count} ${count === 1 ? 'día' : 'días'}`;
+        }
+
+        function renderCalendar() {
+            calendarGrid.innerHTML = '';
+            
+            // Set month title
+            monthYearTitle.textContent = `${monthsList[currentMonth]} ${currentYear}`;
+
+            // Add weekday labels
+            weekdaysList.forEach(day => {
+                const dayLabel = document.createElement('div');
+                dayLabel.className = 'weekday';
+                dayLabel.textContent = day;
+                calendarGrid.appendChild(dayLabel);
+            });
+
+            // Get first day of the month and total days
+            const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
+            const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            // Render empty cells before the first day
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'day-cell empty';
+                calendarGrid.appendChild(emptyCell);
+            }
+
+            // Render active month days
+            const realToday = new Date();
+            
+            for (let day = 1; day <= totalDays; day++) {
+                const dayCell = document.createElement('div');
+                dayCell.className = 'day-cell';
+                
+                // Format string key for storage: YYYY-MM-DD smoothly handled with padding
+                const monthStr = String(currentMonth + 1).padStart(2, '0');
+                const dayStr = String(day).padStart(2, '0');
+                const dateKey = `${currentYear}-${monthStr}-${dayStr}`;
+
+                // Check if this cell represents today
+                if (day === realToday.getDate() && currentMonth === realToday.getMonth() && currentYear === realToday.getFullYear()) {
+                    dayCell.classList.add('today');
+                }
+
+                // Check if marked
+                if (markedDates.includes(dateKey)) {
+                    dayCell.classList.add('marked');
+                    dayCell.innerHTML = `<span class="day-number">${day}</span><span class="duck-icon">🦆</span>`;
+                } else {
+                    dayCell.innerHTML = `<span class="day-number">${day}</span>`;
+                }
+
+                // Click event to toggle
+                dayCell.addEventListener('click', () => {
+                    if (markedDates.includes(dateKey)) {
+                        // Remove mark
+                        markedDates = markedDates.filter(d => d !== dateKey);
+                    } else {
+                        // Add mark
+                        markedDates.push(dateKey);
+                    }
+                    localStorage.setItem('duck_tracker_dates', JSON.stringify(markedDates));
+                    renderCalendar();
+                });
+
+                calendarGrid.appendChild(dayCell);
+            }
+
+            updateStats();
+        }
+
+        // Navigation listeners
+        document.getElementById('prevMonth').addEventListener('click', () => {
+            currentMonth--;
+            if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            renderCalendar();
+        });
+
+        document.getElementById('nextMonth').addEventListener('click', () => {
+            currentMonth++;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            }
+            renderCalendar();
+        });
+
+        // Initial render
+        renderCalendar();
+    </script>
+</body>
+</html>
